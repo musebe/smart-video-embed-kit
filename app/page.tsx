@@ -1,13 +1,8 @@
+'use client';
+
+import { useState } from 'react';
 import Link from 'next/link';
-import {
-  Home,
-  Package2,
-  PanelLeft,
-  PlusCircle,
-  Search,
-  Settings,
-  Video,
-} from 'lucide-react';
+import { Package2, PanelLeft, Search, Settings, Video } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -35,8 +30,34 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { ThemeToggle } from './components/layout/theme-toggle';
+import { UploadButton } from './components/upload-button';
+
+// Define a type for the video resource from Cloudinary for better type safety
+interface CloudinaryResource {
+  asset_id: string;
+  public_id: string;
+  format: string;
+  version: number;
+  resource_type: string;
+  type: string;
+  created_at: string;
+  bytes: number;
+  width: number;
+  height: number;
+  folder: string;
+  url: string;
+  secure_url: string;
+  original_filename: string;
+}
 
 export default function DashboardPage() {
+  const [videos, setVideos] = useState<CloudinaryResource[]>([]);
+
+  const handleUploadSuccess = (result: CloudinaryResource) => {
+    // Add the newly uploaded video to the state
+    setVideos((prevVideos) => [result, ...prevVideos]);
+  };
+
   return (
     <div className='flex min-h-screen w-full flex-col bg-muted/40'>
       <aside className='fixed inset-y-0 left-0 z-10 hidden w-14 flex-col border-r bg-background sm:flex'>
@@ -153,12 +174,7 @@ export default function DashboardPage() {
           <div className='flex items-center'>
             <h1 className='text-lg font-semibold md:text-2xl'>Your Videos</h1>
             <div className='ml-auto flex items-center gap-2'>
-              <Button size='sm' className='h-8 gap-1'>
-                <PlusCircle className='h-3.5 w-3.5' />
-                <span className='sr-only sm:not-sr-only sm:whitespace-nowrap'>
-                  Upload Video
-                </span>
-              </Button>
+              <UploadButton onUploadSuccess={handleUploadSuccess} />
             </div>
           </div>
           <Card x-chunk='dashboard-06-chunk-0'>
@@ -169,21 +185,51 @@ export default function DashboardPage() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className='flex flex-1 items-center justify-center rounded-lg border border-dashed shadow-sm py-12'>
-                <div className='flex flex-col items-center gap-1 text-center'>
-                  <h3 className='text-2xl font-bold tracking-tight'>
-                    You have no videos yet
-                  </h3>
-                  <p className='text-sm text-muted-foreground'>
-                    Start by uploading your first video.
-                  </p>
-                  <Button className='mt-4'>Upload Video</Button>
+              {videos.length > 0 ? (
+                <div className='grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4'>
+                  {videos.map((video) => (
+                    <Card key={video.asset_id} className='overflow-hidden'>
+                      <div className='relative aspect-video'>
+                        <img
+                          src={`https://res.cloudinary.com/${process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME}/video/upload/w_400,h_250,c_fill,q_auto,f_auto/${video.public_id}.jpg`}
+                          alt={`Thumbnail for ${video.original_filename}`}
+                          className='object-cover w-full h-full'
+                        />
+                      </div>
+                      <CardHeader className='p-4'>
+                        <CardTitle
+                          className='text-sm font-medium truncate'
+                          title={video.original_filename}
+                        >
+                          {video.original_filename}
+                        </CardTitle>
+                        <CardDescription className='text-xs'>
+                          {Math.round(video.bytes / 1024 / 1024)} MB
+                        </CardDescription>
+                      </CardHeader>
+                    </Card>
+                  ))}
                 </div>
-              </div>
+              ) : (
+                <div className='flex flex-1 items-center justify-center rounded-lg border border-dashed shadow-sm py-12'>
+                  <div className='flex flex-col items-center gap-1 text-center'>
+                    <h3 className='text-2xl font-bold tracking-tight'>
+                      You have no videos yet
+                    </h3>
+                    <p className='text-sm text-muted-foreground'>
+                      Start by uploading your first video.
+                    </p>
+                    <div className='mt-4'>
+                      <UploadButton onUploadSuccess={handleUploadSuccess} />
+                    </div>
+                  </div>
+                </div>
+              )}
             </CardContent>
             <CardFooter>
               <div className='text-xs text-muted-foreground'>
-                Showing <strong>0</strong> of <strong>0</strong> videos.
+                Showing <strong>{videos.length}</strong> of{' '}
+                <strong>{videos.length}</strong> videos.
               </div>
             </CardFooter>
           </Card>
